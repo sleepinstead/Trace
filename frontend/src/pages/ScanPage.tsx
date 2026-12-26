@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import { motion } from "motion/react";
 import { ArrowRight, Check, FileUp, Globe, Link2, LoaderCircle, Mail, X } from "lucide-react";
 import { api, type ScanListItem, type ScanType } from "../lib/api";
 import { runScan, stepsFor, type ScanRequest } from "../lib/scan";
 import { detectInputType, relativeTime, TYPE_LABEL } from "../lib/format";
 import { updateOnboarding, useOnboarding } from "../lib/onboarding";
+import { useSpringHeight } from "../lib/motion";
+import { order, Swap } from "../components/Motion";
 import { RiskBars, Segmented, Switch, VerdictBadge } from "../components/ui";
 
 const MODES = [
@@ -54,8 +55,11 @@ export default function ScanPage() {
   const [recent, setRecent] = useState<ScanListItem[]>([]);
   const [current, setCurrent] = useState<ScanRequest | null>(null);
   const inputRef = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
+  const consoleRef = useRef<HTMLDivElement>(null);
   const started = useRef(false);
   const runId = useRef(0);
+
+  useSpringHeight(consoleRef, `${phase} ${kind === "email"} ${Boolean(file)} ${Boolean(error)}`);
 
   useEffect(() => {
     api.scans({ limit: 5 }).then((r) => setRecent(r.items)).catch(() => {});
@@ -77,7 +81,7 @@ export default function ScanPage() {
         const result = await runScan(req);
         if (id !== runId.current) return; // cancelled; the scan is still saved in history
         setPhase("done");
-        await new Promise((r) => window.setTimeout(r, 400));
+        await new Promise((r) => window.setTimeout(r, 340));
         if (id !== runId.current) return;
         navigate(`/scans/${result.id}`, { state: { result, fresh: true } });
       } catch (e) {
@@ -150,6 +154,7 @@ export default function ScanPage() {
 
       <div
         id="scan-console"
+        ref={consoleRef}
         className="console"
         data-dragging={dragging || undefined}
         onDragOver={(e) => {
@@ -162,7 +167,7 @@ export default function ScanPage() {
         onDrop={onDrop}
       >
         {phase === "idle" ? (
-          <form onSubmit={submit} noValidate>
+          <form className="fade-in" onSubmit={submit} noValidate>
             <div className="console-top">
               <Segmented
                 label="What to scan"
@@ -180,7 +185,7 @@ export default function ScanPage() {
             </label>
             {kind === "email" ? (
               file ? (
-                <div className="file-pill">
+                <div className="file-pill rise">
                   <FileUp size={16} aria-hidden="true" />
                   <span className="mono">{file.name}</span>
                   <span className="faint small">{(file.size / 1024).toFixed(1)} KB</span>
@@ -219,7 +224,7 @@ export default function ScanPage() {
               />
             )}
             {error && (
-              <p className="field-error" role="alert">
+              <p className="field-error rise" role="alert">
                 {error}
               </p>
             )}
@@ -289,7 +294,7 @@ export default function ScanPage() {
       </section>
 
       {recent.length > 0 && (
-        <section className="scan-list" aria-labelledby="recent-title">
+        <section className="scan-list rise" aria-labelledby="recent-title">
           <div className="section-row">
             <h2 id="recent-title">Recent</h2>
             <Link to="/history">View all</Link>
@@ -339,8 +344,8 @@ function Progress({ req, phase, onCancel }: { req: ScanRequest; phase: Phase; on
   const target = req.file && !req.value.trim() ? req.file.name : req.kind === "email" ? (req.value.match(/^subject:\s*(.+)$/im)?.[1] ?? "Email message") : req.value.trim();
 
   return (
-    <motion.div className="progress" role="status" aria-live="polite" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }}>
-      <div className="progress-head">
+    <div className="progress" role="status" aria-live="polite">
+      <div className="progress-head rise">
         <div>
           <div className="progress-label">{phase === "done" ? "Scan complete" : "Scanning"}</div>
           <div className="progress-target">{target}</div>
@@ -348,7 +353,7 @@ function Progress({ req, phase, onCancel }: { req: ScanRequest; phase: Phase; on
         <div className="progress-time">{elapsed.toFixed(1)} s</div>
       </div>
       <ol className="steps">
-        {steps.map((s) => {
+        {steps.map((s, i) => {
           let state: "wait" | "run" | "done";
           if (phase === "done") state = "done";
           else if (s.local) {
@@ -356,9 +361,13 @@ function Progress({ req, phase, onCancel }: { req: ScanRequest; phase: Phase; on
             state = localDone >= localIndex ? "done" : localDone + 1 === localIndex ? "run" : "wait";
           } else state = localDone >= 1 ? "run" : "wait";
           return (
-            <li key={s.id} className="step" data-state={state}>
+            <li key={s.id} className="step rise" style={order(i + 1)} data-state={state}>
               <span className="step-icon" aria-hidden="true">
-                {state === "done" ? <Check size={11} strokeWidth={3} /> : state === "run" ? <LoaderCircle size={13} className="spin" /> : null}
+                {state === "done" ? (
+                  <Swap id="done">
+                    <Check size={11} strokeWidth={3} />
+                  </Swap>
+                ) : state === "run" ? <LoaderCircle size={13} className="spin" /> : null}
               </span>
               <span>{s.label}</span>
             </li>
@@ -370,6 +379,6 @@ function Progress({ req, phase, onCancel }: { req: ScanRequest; phase: Phase; on
           Cancel
         </button>
       )}
-    </motion.div>
+    </div>
   );
 }

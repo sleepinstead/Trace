@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api, type Stats } from "../lib/api";
-import { BarList, Legend, ShareBar, Timeline } from "../components/charts";
+import { BarList, Legend, ShareBar, Stat, Timeline } from "../components/charts";
+import { order } from "../components/Motion";
 import { Empty } from "../components/ui";
 
 export default function OverviewPage() {
@@ -38,23 +39,22 @@ export default function OverviewPage() {
 
       {stats && stats.total_scans > 0 && (
         <div className="overview">
-          <dl className="stats card">
-            {[
-              ["Scans", stats.total_scans],
-              ["Likely phishing", stats.by_verdict.malicious],
-              ["Suspicious", stats.by_verdict.suspicious],
-              ["Looked safe", stats.by_verdict.safe],
-              ["Average risk", Math.round(stats.average_risk)],
-              ["Blocked", stats.threat_records],
-            ].map(([k, v]) => (
-              <div key={k} className="stat">
-                <dt>{k}</dt>
-                <dd>{v}</dd>
-              </div>
+          <dl className="stats card rise">
+            {(
+              [
+                ["Scans", stats.total_scans],
+                ["Likely phishing", stats.by_verdict.malicious],
+                ["Suspicious", stats.by_verdict.suspicious],
+                ["Looked safe", stats.by_verdict.safe],
+                ["Average risk", Math.round(stats.average_risk)],
+                ["Blocked", stats.threat_records],
+              ] as const
+            ).map(([label, value]) => (
+              <Stat key={label} label={label} value={value} />
             ))}
           </dl>
 
-          <section className="card card-pad span-2" aria-labelledby="tl-title">
+          <section className="card card-pad span-2 rise" style={order(2)} aria-labelledby="tl-title">
             <div className="card-head">
               <h2 id="tl-title">Scans per day</h2>
               <Legend />
@@ -62,7 +62,7 @@ export default function OverviewPage() {
             <Timeline data={stats.timeline} />
           </section>
 
-          <section className="card card-pad" aria-labelledby="share-title">
+          <section className="card card-pad rise" style={order(4)} aria-labelledby="share-title">
             <div className="card-head">
               <h2 id="share-title">Verdict share</h2>
             </div>
@@ -77,7 +77,7 @@ export default function OverviewPage() {
             />
           </section>
 
-          <section className="card card-pad" aria-labelledby="tech-title">
+          <section className="card card-pad rise" style={order(6)} aria-labelledby="tech-title">
             <div className="card-head">
               <h2 id="tech-title">Most common tricks</h2>
             </div>

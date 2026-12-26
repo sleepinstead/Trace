@@ -20,6 +20,42 @@
   letter-spacing: -0.045em;
   line-height: 1.02;
 }
+/* The headline comes into focus word by word. */
+.l-word {
+  display: inline-block;
+  animation: focus-in 0.7s var(--glide) backwards;
+  animation-delay: calc(var(--i) * 45ms);
+}
+@keyframes focus-in {
+  from {
+    opacity: 0;
+    filter: blur(10px);
+    transform: translateY(0.35em);
+  }
+}
+/* Then the demo marks up the address, left to right. */
+.l-demo .specimen-text > span > .sp {
+  animation: mark-in 0.45s ease-out backwards;
+}
+.l-demo .specimen-text > span:nth-child(1) > .sp {
+  animation-delay: 0.9s;
+}
+.l-demo .specimen-text > span:nth-child(2) > .sp {
+  animation-delay: 1.02s;
+}
+.l-demo .specimen-text > span:nth-child(3) > .sp {
+  animation-delay: 1.14s;
+}
+.l-demo .specimen-text > span:nth-child(n + 4) > .sp {
+  animation-delay: 1.26s;
+}
+@keyframes mark-in {
+  from {
+    background: transparent;
+    color: var(--text);
+    box-shadow: none;
+  }
+}
 .l-hero p {
   margin: 20px 0 32px;
   font-size: var(--t-lg);
@@ -128,6 +164,7 @@
   min-height: 100dvh;
 }
 .ob-left {
+  overflow-x: clip;
   display: flex;
   flex-direction: column;
   padding: 28px;
@@ -137,6 +174,9 @@
   width: min(380px, 100%);
   margin: auto;
   padding: 32px 0;
+}
+.ob-stage {
+  position: relative;
 }
 .ob-form h1 {
   font-size: var(--t-xl);
@@ -156,10 +196,19 @@
   height: 3px;
   border-radius: 2px;
   background: var(--line-strong);
-  transition: background 0.3s;
+  overflow: hidden;
 }
-.ob-progress span[data-on="true"] {
+.ob-progress span::after {
+  content: "";
+  display: block;
+  height: 100%;
   background: var(--text);
+  scale: 0 1;
+  transform-origin: left;
+  transition: scale 0.5s var(--glide);
+}
+.ob-progress span[data-on="true"]::after {
+  scale: 1;
 }
 .ob-body {
   min-height: 176px;

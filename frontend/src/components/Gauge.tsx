@@ -4,9 +4,9 @@ import { useCountUp } from "../lib/useCountUp";
 
 const TICKS = 60;
 
-/** Risk as a ruler of ticks, filled up to the score, with the verdict thresholds marked. */
-export default function Gauge({ score, verdict, thresholds }: { score: number; verdict: Verdict; thresholds: { suspicious: number; malicious: number } }) {
-  const shown = useCountUp(score, { duration: 0.9 });
+/** Risk as a ruler of ticks, filled in step with the counting number, with the verdict thresholds marked. */
+export default function Gauge({ score, verdict, thresholds, delay = 0 }: { score: number; verdict: Verdict; thresholds: { suspicious: number; malicious: number }; delay?: number }) {
+  const shown = useCountUp(score, { duration: delay ? 0.9 : 0.6, delay });
   return (
     <div className="gauge" data-tone={VERDICT_TONE[verdict]} role="img" aria-label={`Risk score ${score} out of 100`}>
       <div className="gauge-num">
@@ -15,8 +15,7 @@ export default function Gauge({ score, verdict, thresholds }: { score: number; v
       </div>
       <div className="gauge-ticks" aria-hidden="true">
         {Array.from({ length: TICKS }, (_, i) => {
-          const on = ((i + 0.5) / TICKS) * 100 <= score;
-          return <i key={i} data-on={on} style={on ? { animationDelay: `${i * 12}ms` } : undefined} />;
+          return <i key={i} data-on={((i + 0.5) / TICKS) * 100 <= shown} />;
         })}
       </div>
       <div className="gauge-labels" aria-hidden="true">

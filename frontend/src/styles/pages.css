@@ -171,6 +171,7 @@ tr.clickable:hover {
 }
 .chart .hit {
   fill: transparent;
+  transition: fill 0.12s;
 }
 .chart .hit[data-on="true"] {
   fill: var(--surface-3);
@@ -191,6 +192,8 @@ tr.clickable:hover {
   font-size: var(--t-xs);
   white-space: nowrap;
   pointer-events: none;
+  transition: left 0.3s var(--spring);
+  animation: fade-in 0.12s ease-out;
 }
 .chart-tip span {
   opacity: 0.72;

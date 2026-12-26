@@ -94,12 +94,33 @@ code,
   white-space: nowrap;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  ::view-transition-group(*),
-  ::view-transition-old(*),
-  ::view-transition-new(*) {
-    animation: none !important;
+/* ---- entrances: content that arrives. Set --i to stagger. ----
+   Fill is backwards only, so no transform lingers to trap fixed menus inside. */
+
+.rise {
+  animation: rise 0.6s var(--spring) backwards, fade-in 0.25s ease-out backwards;
+  animation-delay: calc(var(--i, 0) * 42ms);
+}
+.fade-in {
+  animation: fade-in 0.22s ease-out backwards;
+}
+.swap {
+  display: inline-grid;
+  place-items: center;
+}
+@keyframes rise {
+  from {
+    transform: translateY(16px);
   }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Reduced motion keeps the feedback and drops the travel: everything becomes a short fade. */
+@media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
@@ -107,5 +128,10 @@ code,
     animation-delay: 0ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+  .rise,
+  .l-word,
+  .fade-in {
+    animation: fade-in 0.2s ease-out backwards !important;
   }
 }

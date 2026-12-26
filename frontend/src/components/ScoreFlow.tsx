@@ -1,11 +1,11 @@
-import { motion } from "motion/react";
 import type { ScoreBreakdown, Verdict } from "../lib/api";
 import { VERDICT_TONE } from "../lib/format";
+import { Grow } from "./Motion";
 
 function Bar({ value, tone, delay }: { value: number; tone: string; delay: number }) {
   return (
     <span className="flow-bar" data-tone={tone} aria-hidden="true">
-      <motion.span initial={{ width: 0 }} animate={{ width: `${Math.max(value * 100, 1)}%` }} transition={{ delay, duration: 0.6, ease: [0.22, 1, 0.36, 1] }} />
+      <Grow width={`${Math.max(value * 100, 1)}%`} delay={delay} />
     </span>
   );
 }
@@ -47,13 +47,13 @@ export default function ScoreFlow({ b, verdict, emailMode = false }: { b: ScoreB
   return (
     <div className="flow">
       <ol className="flow-steps">
-        {steps.map((s) => (
+        {steps.map((s, i) => (
           <li key={s.label} className="flow-step">
             <div className="flow-head">
               <span className="flow-label">{s.label}</span>
               <span className="flow-val">{s.shown}</span>
             </div>
-            <Bar value={s.value} tone={s.tone} delay={0.1} />
+            <Bar value={s.value} tone={s.tone} delay={i * 0.09} />
             <p className="flow-note">{s.note}</p>
           </li>
         ))}
@@ -61,7 +61,7 @@ export default function ScoreFlow({ b, verdict, emailMode = false }: { b: ScoreB
       <div className="flow-final" data-tone={VERDICT_TONE[verdict]}>
         <span>Risk score</span>
         <strong>{Math.round(b.final * 100)}</strong>
-        <Bar value={b.final} tone={VERDICT_TONE[verdict]} delay={0.1} />
+        <Bar value={b.final} tone={VERDICT_TONE[verdict]} delay={steps.length * 0.09} />
         <div className="flow-scale" aria-hidden="true">
           <span>0</span>
           <span style={{ left: `${b.thresholds.suspicious}%` }}>{b.thresholds.suspicious}</span>

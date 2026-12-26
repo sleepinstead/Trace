@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import { AtSign, Globe, Link2, Search, Server, Trash2 } from "lucide-react";
 import { api, type ThreatRecord } from "../lib/api";
 import { relativeTime } from "../lib/format";
+import { leave, spring } from "../lib/motion";
 import { useToast } from "../lib/toast";
 import { ConfirmButton, Empty, Segmented } from "../components/ui";
 
@@ -104,7 +106,7 @@ export default function BlocklistPage() {
           </button>
         </div>
         {error && (
-          <p className="field-error" role="alert">
+          <p className="field-error rise" role="alert">
             {error}
           </p>
         )}
@@ -123,7 +125,7 @@ export default function BlocklistPage() {
       )}
 
       {items && items.length === 0 && (
-        <div className="card">
+        <div className="card rise">
           {q ? (
             <Empty title="No entries match">
               Try a shorter search.
@@ -137,7 +139,7 @@ export default function BlocklistPage() {
       )}
 
       {items && items.length > 0 && (
-        <div className="table-wrap">
+        <div className="table-wrap rise">
           <table>
             <thead>
               <tr>
@@ -155,29 +157,31 @@ export default function BlocklistPage() {
               </tr>
             </thead>
             <tbody>
-              {items.map((r) => {
-                const K = KINDS.find((k) => k.value === r.indicator_type) ?? KINDS[0];
-                return (
-                  <tr key={r.id}>
-                    <td className="cell-target mono" title={r.indicator}>
-                      {r.indicator}
-                    </td>
-                    <td>
-                      <span className="cell-type">
-                        <K.icon size={14} aria-hidden="true" />
-                        {K.label}
-                      </span>
-                    </td>
-                    <td className="hide-sm muted cell-note">{r.description || "None"}</td>
-                    <td className="hide-sm muted nowrap">{relativeTime(r.created_at)}</td>
-                    <td className="cell-actions">
-                      <ConfirmButton className="icon-btn icon-btn-sm" onConfirm={() => void remove(r)} title="Remove from blocklist?" body={`Scans matching ${r.indicator} will no longer be forced to phishing.`} confirmLabel="Remove" ariaLabel={`Remove ${r.indicator}`}>
-                        <Trash2 size={15} aria-hidden="true" />
-                      </ConfirmButton>
-                    </td>
-                  </tr>
-                );
-              })}
+              <AnimatePresence initial={false}>
+                {items.map((r) => {
+                  const K = KINDS.find((k) => k.value === r.indicator_type) ?? KINDS[0];
+                  return (
+                    <motion.tr key={r.id} layout="position" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: leave }} transition={{ ...spring.move, opacity: { duration: 0.2 } }}>
+                      <td className="cell-target mono" title={r.indicator}>
+                        {r.indicator}
+                      </td>
+                      <td>
+                        <span className="cell-type">
+                          <K.icon size={14} aria-hidden="true" />
+                          {K.label}
+                        </span>
+                      </td>
+                      <td className="hide-sm muted cell-note">{r.description || "None"}</td>
+                      <td className="hide-sm muted nowrap">{relativeTime(r.created_at)}</td>
+                      <td className="cell-actions">
+                        <ConfirmButton className="icon-btn icon-btn-sm" onConfirm={() => void remove(r)} title="Remove from blocklist?" body={`Scans matching ${r.indicator} will no longer be forced to phishing.`} confirmLabel="Remove" ariaLabel={`Remove ${r.indicator}`}>
+                          <Trash2 size={15} aria-hidden="true" />
+                        </ConfirmButton>
+                      </td>
+                    </motion.tr>
+                  );
+                })}
+              </AnimatePresence>
             </tbody>
           </table>
         </div>

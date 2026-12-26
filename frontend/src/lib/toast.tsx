@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
+import { leave, spring } from "./motion";
 
 interface ToastInput {
   tone: "success" | "error" | "info";
@@ -35,9 +36,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     <ToastCtx.Provider value={push}>
       {children}
       <div className="toaster" role="status" aria-live="polite">
-        <AnimatePresence>
+        <AnimatePresence mode="popLayout">
           {toast && (
-            <motion.div key={toast.id} className="toast" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.12 } }} transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}>
+            <motion.div key={toast.id} className="toast" initial={{ opacity: 0, y: 28, scale: 0.9 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 14, scale: 0.95, transition: leave }} transition={spring.pop}>
               <p>
                 <strong>{toast.title}</strong>
                 {toast.body ? <span>{toast.body}</span> : null}

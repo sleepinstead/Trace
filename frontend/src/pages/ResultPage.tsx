@@ -25,6 +25,7 @@ import {
   TlsPanel,
   type TabDef,
 } from "../components/Evidence";
+import { order } from "../components/Motion";
 import { ConfirmButton, CopyButton, Empty, SeverityIcon } from "../components/ui";
 
 const ADVICE = {
@@ -33,6 +34,9 @@ const ADVICE = {
   safe: "No phishing signs found. No scanner catches everything, so stay alert to anything unexpected.",
 };
 
+/** Verdicts already revealed, so going back to one never replays the sequence. */
+const revealed = new Set<string>();
+
 const TYPE_ICON = { url: Link2, domain: Globe, email: Mail };
 
 export default function ResultPage() {
@@ -40,9 +44,13 @@ export default function ResultPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const toast = useToast();
-  const initial = (location.state as { result?: ScanResult } | null)?.result;
+  const initial = (location.state as { result?: ScanResult; fresh?: boolean } | null)?.result;
   const [result, setResult] = useState<ScanResult | null>(initial && initial.id === id ? initial : null);
   const [error, setError] = useState<string | null>(null);
+  const [fresh] = useState(() => Boolean((location.state as { fresh?: boolean } | null)?.fresh) && !revealed.has(id!));
+  useEffect(() => {
+    revealed.add(id!);
+  }, [id]);
 
   useEffect(() => {
     if (result?.id === id) return;
@@ -110,22 +118,22 @@ export default function ResultPage() {
         : "Who it claims to be from, whether that holds up, and the tactics used in the text.";
 
   return (
-    <div className="result">
+    <div className="result fade-in" data-fresh={fresh || undefined}>
       <header className="result-head">
         <div className="rh-main">
           <div className="rh-meta">
             <TypeIcon size={14} aria-hidden="true" />
             {TYPE_LABEL[result.scan_type]} scanned {formatDateTime(result.created_at)} in {(result.duration_ms / 1000).toFixed(1)} s
           </div>
-          <h1 className="rh-title">{VERDICT_LABEL[result.verdict]}</h1>
+          <h1 className="rh-title rise" style={order(1)}>{VERDICT_LABEL[result.verdict]}</h1>
           <p className="rh-target mono" title={result.target}>
             {result.target}
           </p>
-          <p className="rh-advice">{ADVICE[result.verdict]}</p>
+          <p className="rh-advice rise" style={order(4)}>{ADVICE[result.verdict]}</p>
           {topReasons.length > 0 && (
             <ul className="rh-reasons" aria-label="Main reasons">
               {topReasons.map((f, i) => (
-                <li key={f.id + i}>
+                <li key={f.id + i} className="rise" style={order(7 + i * 2)}>
                   <SeverityIcon finding={f} size={14} />
                   {f.title}
                 </li>
@@ -152,11 +160,11 @@ export default function ResultPage() {
               <Trash2 size={15} aria-hidden="true" />
             </ConfirmButton>
           </div>
-          <Gauge score={result.risk_score} verdict={result.verdict} thresholds={result.score_breakdown.thresholds} />
+          <Gauge score={result.risk_score} verdict={result.verdict} thresholds={result.score_breakdown.thresholds} delay={fresh ? 0.2 : 0} />
         </div>
       </header>
 
-      <section className="panel panel-pad" aria-labelledby="anatomy-title">
+      <section className="panel panel-pad rise" style={order(9)} aria-labelledby="anatomy-title">
         <div className="panel-head">
           <div>
             <h2 id="anatomy-title" className="panel-title">
@@ -172,7 +180,7 @@ export default function ResultPage() {
         {result.scan_type === "email" && <EmailAnatomy result={result} />}
       </section>
 
-      <div className="result-grid">
+      <div className="result-grid rise" style={order(12)}>
         <section className="panel panel-pad" aria-labelledby="findings-title">
           <div className="panel-head">
             <div>
@@ -182,7 +190,7 @@ export default function ResultPage() {
               <p className="panel-sub">Every signal that moved the score, strongest first.</p>
             </div>
           </div>
-          <Findings findings={result.findings} />
+          <Findings findings={result.findings} fresh={fresh} />
         </section>
         <aside className="panel panel-pad flow-panel" aria-labelledby="flow-title">
           <h2 id="flow-title" className="panel-title">

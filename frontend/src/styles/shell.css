@@ -14,47 +14,105 @@
   top: 12px;
 }
 
-/* ---- page transition: old page fades out, new one fades through, chrome stays put ---- */
+/* ---- page transitions ----
+   html[data-nav] says what is happening (lib/viewTransition.ts). Pages slide the way the dock
+   highlight moves, a finished scan opens into its verdict, and the bars around them stay put. */
 
 ::view-transition {
   background: var(--bg);
   pointer-events: none;
 }
-::view-transition-old(root) {
-  animation: page-out 90ms ease-in both;
+::view-transition-old(root),
+::view-transition-new(root) {
   mix-blend-mode: normal;
+}
+::view-transition-old(root) {
+  animation: fade-out 0.14s ease-in both;
 }
 ::view-transition-new(root) {
-  animation: page-in 220ms var(--ease) 70ms both;
-  mix-blend-mode: normal;
+  animation: fade-in 0.24s ease-out 0.06s backwards;
 }
-::view-transition-group(topbar),
-::view-transition-group(dock),
-::view-transition-group(checklist),
+
+html[data-nav="forward"] {
+  --nav-x: 56px;
+}
+html[data-nav="back"] {
+  --nav-x: -56px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:is([data-nav="forward"], [data-nav="back"])::view-transition-old(root) {
+    animation: fade-out 0.16s ease-in both, page-out 0.4s var(--glide) both;
+  }
+  html:is([data-nav="forward"], [data-nav="back"])::view-transition-new(root) {
+    animation: fade-in 0.24s ease-out 0.05s backwards, page-in 0.56s var(--spring) backwards;
+  }
+  /* The scanned address travels from the progress card to the top of its result. */
+  html[data-nav="verdict"] :is(.progress-target, .rh-target) {
+    view-transition-name: target;
+  }
+  html[data-nav="verdict"]::view-transition-old(root) {
+    animation: fade-out 0.18s ease-in both, recede 0.4s var(--glide) both;
+  }
+  ::view-transition-group(target) {
+    animation-duration: 0.6s;
+    animation-timing-function: var(--spring);
+  }
+  ::view-transition-old(target),
+  ::view-transition-new(target) {
+    width: auto;
+    height: 100%;
+    animation-duration: 0.2s;
+  }
+}
+
+html:not([data-nav="theme"])::view-transition-group(topbar),
+html:not([data-nav="theme"])::view-transition-group(dock),
+html:not([data-nav="theme"])::view-transition-group(checklist),
 ::view-transition-group(toaster) {
   animation: none;
 }
-::view-transition-old(topbar):not(:only-child),
-::view-transition-old(dock):not(:only-child),
-::view-transition-old(checklist):not(:only-child),
+html:not([data-nav="theme"])::view-transition-old(topbar):not(:only-child),
+html:not([data-nav="theme"])::view-transition-old(dock):not(:only-child),
+html:not([data-nav="theme"])::view-transition-old(checklist):not(:only-child),
 ::view-transition-old(toaster):not(:only-child) {
   display: none;
 }
-::view-transition-new(topbar):not(:only-child),
-::view-transition-new(dock):not(:only-child),
-::view-transition-new(checklist):not(:only-child),
+html:not([data-nav="theme"])::view-transition-new(topbar):not(:only-child),
+html:not([data-nav="theme"])::view-transition-new(dock):not(:only-child),
+html:not([data-nav="theme"])::view-transition-new(checklist):not(:only-child),
 ::view-transition-new(toaster):not(:only-child) {
   animation: none;
 }
-@keyframes page-out {
+
+/* Theme: the new colours fade in over the old ones, so brightness never dips or jumps. */
+html[data-nav="theme"]::view-transition-old(*) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+html[data-nav="theme"]::view-transition-new(*) {
+  animation: fade-in 0.32s ease-in-out;
+  mix-blend-mode: normal;
+}
+
+@keyframes fade-out {
   to {
     opacity: 0;
   }
 }
+@keyframes page-out {
+  to {
+    transform: translateX(calc(var(--nav-x) * -0.6));
+  }
+}
 @keyframes page-in {
   from {
-    opacity: 0;
-    transform: translateY(6px);
+    transform: translateX(var(--nav-x));
+  }
+}
+@keyframes recede {
+  to {
+    transform: scale(0.97);
   }
 }
 
@@ -126,6 +184,7 @@
   height: 6px;
   border-radius: 50%;
   border: 1.5px solid var(--text-3);
+  transition: background 0.3s, border-color 0.3s;
 }
 .api-status[data-state="up"] i {
   background: var(--text);
@@ -209,12 +268,27 @@
 }
 .dock-pill {
   position: absolute;
+  left: 0;
   top: 5px;
   bottom: 5px;
   z-index: -1;
   border-radius: 11px;
   background: var(--text);
-  transition: left 0.28s var(--ease), width 0.28s var(--ease);
+}
+.dock :is(a, .dock-search) :is(svg, .dock-label, .kbd-group) {
+  transition: scale 0.4s var(--spring);
+}
+.dock :is(a, .dock-search):active :is(svg, .dock-label, .kbd-group) {
+  scale: 0.88;
+  transition-duration: 0.08s;
+}
+.dock a.is-active svg {
+  animation: dock-pop 0.5s var(--spring);
+}
+@keyframes dock-pop {
+  from {
+    transform: scale(0.7);
+  }
 }
 .dock-sep {
   width: 1px;

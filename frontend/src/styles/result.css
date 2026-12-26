@@ -4,6 +4,11 @@
   gap: 20px;
 }
 
+/* Only a brand new verdict is staged. Opening an old one is just a page. */
+.result:not([data-fresh]) .rise {
+  animation: none;
+}
+
 /* ---- header ---- */
 
 .result-head {
@@ -27,6 +32,8 @@
   line-height: 1.05;
 }
 .rh-target {
+  width: fit-content;
+  max-width: 100%;
   margin-top: 10px;
   color: var(--text-2);
   font-size: var(--t-sm);
@@ -95,16 +102,12 @@
   width: 2px;
   border-radius: 1px;
   background: var(--line-strong);
+  scale: 1 0.7;
+  transition: background 0.12s, scale 0.45s var(--spring);
 }
 .gauge-ticks i[data-on="true"] {
   background: var(--tone-bar);
-  animation: tick-in 0.25s var(--ease) backwards;
-}
-@keyframes tick-in {
-  from {
-    background: var(--line-strong);
-    scale: 1 0.55;
-  }
+  scale: 1;
 }
 .gauge-labels {
   position: absolute;
@@ -956,4 +959,9 @@
     grid-column: 2;
     justify-self: start;
   }
+}
+
+/* Holds the outgoing panel in place while the next one slides in. */
+.tab-panel {
+  position: relative;
 }

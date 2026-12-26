@@ -1,6 +1,8 @@
+import { Fragment } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 import Anatomy from "../components/Anatomy";
+import { order, Reveal } from "../components/Motion";
 import { BrandMark, VerdictBadge } from "../components/ui";
 import type { Finding } from "../lib/api";
 import type { ParsedUrl } from "../lib/anatomy";
@@ -41,6 +43,8 @@ const CHECKS = [
   ["Known threats", "Your own blocklist, plus VirusTotal, Safe Browsing, URLhaus and PhishTank."],
 ];
 
+const HEADLINE = "See exactly why a link is a trap.".split(" ");
+
 export default function LandingPage() {
   const { onboarded } = useOnboarding();
   const start = onboarded ? "/scan" : "/onboarding";
@@ -57,15 +61,23 @@ export default function LandingPage() {
 
       <main>
         <section className="l-hero">
-          <h1>See exactly why a link is a trap.</h1>
-          <p>Trace takes links, domains and emails apart, follows them to where they really lead, and shows you the evidence.</p>
-          <Link to={start} className="btn btn-primary btn-lg">
+          <h1>
+            {HEADLINE.map((word, i) => (
+              <Fragment key={i}>
+                <span className="l-word" style={order(i)}>
+                  {word}
+                </span>{" "}
+              </Fragment>
+            ))}
+          </h1>
+          <p className="rise" style={order(7)}>Trace takes links, domains and emails apart, follows them to where they really lead, and shows you the evidence.</p>
+          <Link to={start} className="btn btn-primary btn-lg rise" style={order(9)}>
             {onboarded ? "Open Trace" : "Get started"}
             <ArrowRight size={16} aria-hidden="true" />
           </Link>
         </section>
 
-        <section className="l-demo" aria-label="Example result">
+        <section className="l-demo rise" style={order(12)} aria-label="Example result">
           <div className="l-demo-head">
             <div>
               <h2>Likely phishing</h2>
@@ -78,32 +90,34 @@ export default function LandingPage() {
 
         <section className="l-steps" aria-label="How it works">
           {STEPS.map((s, i) => (
-            <div key={s.title}>
+            <Reveal key={s.title} delay={i * 0.09}>
               <span className="l-num">{i + 1}</span>
               <h3>{s.title}</h3>
               <p>{s.body}</p>
-            </div>
+            </Reveal>
           ))}
         </section>
 
         <section className="l-checks">
           <h2>What it looks at</h2>
           <dl>
-            {CHECKS.map(([k, v]) => (
-              <div key={k}>
+            {CHECKS.map(([k, v], i) => (
+              <Reveal key={k} delay={i * 0.06}>
                 <dt>{k}</dt>
                 <dd>{v}</dd>
-              </div>
+              </Reveal>
             ))}
           </dl>
         </section>
 
-        <section className="l-end">
-          <h2>Check the next one before you click it.</h2>
-          <Link to={start} className="btn btn-primary btn-lg">
-            {onboarded ? "Open Trace" : "Get started"}
-            <ArrowRight size={16} aria-hidden="true" />
-          </Link>
+        <section>
+          <Reveal className="l-end">
+            <h2>Check the next one before you click it.</h2>
+            <Link to={start} className="btn btn-primary btn-lg">
+              {onboarded ? "Open Trace" : "Get started"}
+              <ArrowRight size={16} aria-hidden="true" />
+            </Link>
+          </Reveal>
         </section>
       </main>
 

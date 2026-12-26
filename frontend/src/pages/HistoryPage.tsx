@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { AnimatePresence, motion } from "motion/react";
 import { ChevronDown, Copy, Ellipsis, ExternalLink, Globe, Link2, Mail, RotateCw, Search, Trash2 } from "lucide-react";
 import { api, type ScanListItem, type Verdict } from "../lib/api";
 import { relativeTime, TYPE_LABEL, VERDICT_LABEL } from "../lib/format";
+import { leave, spring } from "../lib/motion";
 import { useToast } from "../lib/toast";
 import { ConfirmDialog, Dropdown, Empty, RiskBars, Segmented, VerdictBadge } from "../components/ui";
 
@@ -117,7 +119,7 @@ export default function HistoryPage() {
       {items === null && !error && <div className="skeleton" style={{ height: 320 }} />}
 
       {items && items.length === 0 && (
-        <div className="card">
+        <div className="card rise">
           {filtered ? (
             <Empty title="No matching scans">
               Try a different search or clear the filters.
@@ -132,7 +134,7 @@ export default function HistoryPage() {
 
       {items && items.length > 0 && (
         <>
-          <div className="table-wrap">
+          <div className="table-wrap rise">
             <table>
               <thead>
                 <tr>
@@ -153,44 +155,46 @@ export default function HistoryPage() {
                 </tr>
               </thead>
               <tbody>
-                {items.map((s) => {
-                  const Icon = TYPE_ICON[s.scan_type];
-                  return (
-                    <tr key={s.id} className="clickable" onClick={() => navigate(`/scans/${s.id}`)}>
-                      <td className="cell-target">
-                        <Link to={`/scans/${s.id}`} className={s.scan_type === "email" ? undefined : "mono"} onClick={(e) => e.stopPropagation()} title={s.target}>
-                          {s.target}
-                        </Link>
-                      </td>
-                      <td className="hide-sm">
-                        <VerdictBadge verdict={s.verdict} />
-                      </td>
-                      <td className="hide-sm">
-                        <span className="cell-type">
-                          <Icon size={14} aria-hidden="true" />
-                          {TYPE_LABEL[s.scan_type]}
-                        </span>
-                      </td>
-                      <td>
-                        <RiskBars score={s.risk_score} />
-                      </td>
-                      <td className="hide-sm muted nowrap">{relativeTime(s.created_at)}</td>
-                      <td className="cell-actions">
-                        <Dropdown
-                          label={`Actions for ${s.target}`}
-                          className="icon-btn icon-btn-sm"
-                          trigger={<Ellipsis size={16} aria-hidden="true" />}
-                          items={[
-                            { label: "Open", icon: ExternalLink, onSelect: () => navigate(`/scans/${s.id}`) },
-                            ...(s.scan_type !== "email" ? [{ label: "Scan again", icon: RotateCw, onSelect: () => navigate("/scan", { state: { autoScan: { kind: s.scan_type, value: s.target } } }) }] : []),
-                            { label: "Copy", icon: Copy, onSelect: () => void navigator.clipboard.writeText(s.target).catch(() => {}) },
-                            { label: "Delete", icon: Trash2, danger: true, onSelect: () => setPending(s) },
-                          ]}
-                        />
-                      </td>
-                    </tr>
-                  );
-                })}
+                <AnimatePresence initial={false}>
+                  {items.map((s) => {
+                    const Icon = TYPE_ICON[s.scan_type];
+                    return (
+                      <motion.tr key={s.id} layout="position" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: leave }} transition={{ ...spring.move, opacity: { duration: 0.2 } }} className="clickable" onClick={() => navigate(`/scans/${s.id}`)}>
+                        <td className="cell-target">
+                          <Link to={`/scans/${s.id}`} className={s.scan_type === "email" ? undefined : "mono"} onClick={(e) => e.stopPropagation()} title={s.target}>
+                            {s.target}
+                          </Link>
+                        </td>
+                        <td className="hide-sm">
+                          <VerdictBadge verdict={s.verdict} />
+                        </td>
+                        <td className="hide-sm">
+                          <span className="cell-type">
+                            <Icon size={14} aria-hidden="true" />
+                            {TYPE_LABEL[s.scan_type]}
+                          </span>
+                        </td>
+                        <td>
+                          <RiskBars score={s.risk_score} />
+                        </td>
+                        <td className="hide-sm muted nowrap">{relativeTime(s.created_at)}</td>
+                        <td className="cell-actions">
+                          <Dropdown
+                            label={`Actions for ${s.target}`}
+                            className="icon-btn icon-btn-sm"
+                            trigger={<Ellipsis size={16} aria-hidden="true" />}
+                            items={[
+                              { label: "Open", icon: ExternalLink, onSelect: () => navigate(`/scans/${s.id}`) },
+                              ...(s.scan_type !== "email" ? [{ label: "Scan again", icon: RotateCw, onSelect: () => navigate("/scan", { state: { autoScan: { kind: s.scan_type, value: s.target } } }) }] : []),
+                              { label: "Copy", icon: Copy, onSelect: () => void navigator.clipboard.writeText(s.target).catch(() => {}) },
+                              { label: "Delete", icon: Trash2, danger: true, onSelect: () => setPending(s) },
+                            ]}
+                          />
+                        </td>
+                      </motion.tr>
+                    );
+                  })}
+                </AnimatePresence>
               </tbody>
             </table>
           </div>

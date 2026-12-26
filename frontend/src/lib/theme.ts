@@ -1,4 +1,5 @@
 import { useEffect, useSyncExternalStore } from "react";
+import { viewTransition } from "./viewTransition";
 
 export type ThemePref = "system" | "light" | "dark";
 const KEY = "trace.theme";
@@ -23,15 +24,18 @@ function apply() {
 apply();
 
 function setPref(next: ThemePref) {
-  pref = next;
-  apply();
+  if (next === pref) return;
   try {
     if (next === "system") localStorage.removeItem(KEY);
     else localStorage.setItem(KEY, next);
   } catch {
     /* storage unavailable: lasts for this session only */
   }
-  listeners.forEach((l) => l());
+  viewTransition("theme", () => {
+    pref = next;
+    apply();
+    listeners.forEach((l) => l());
+  });
 }
 
 export function useTheme() {

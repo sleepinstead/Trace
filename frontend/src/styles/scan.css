@@ -15,7 +15,10 @@
   border-radius: var(--r-xl);
   background: var(--surface);
   border: 1px solid var(--line-strong);
-  transition: border-color 0.15s;
+  transition: border-color 0.15s, scale 0.45s var(--spring);
+}
+.console[data-dragging] {
+  scale: 1.015;
 }
 .console:focus-within,
 .console[data-dragging] {
@@ -95,6 +98,7 @@
   border-radius: inherit;
   background: var(--surface);
   font-weight: 500;
+  animation: fade-in 0.15s ease-out;
 }
 
 .progress {
@@ -111,6 +115,7 @@
   font-weight: 600;
 }
 .progress-target {
+  width: fit-content;
   font-family: var(--font-mono);
   font-size: var(--t-sm);
   color: var(--text-2);
@@ -138,7 +143,11 @@
   top: 24px;
   height: 16px;
   width: 1px;
-  background: var(--line-strong);
+  background: linear-gradient(var(--text) 50%, var(--line-strong) 50%) 0 100% / 100% 200%;
+  transition: background-position 0.4s var(--glide);
+}
+.step[data-state="done"]::before {
+  background-position: 0 0;
 }
 .step[data-state="run"] {
   color: var(--text);
@@ -241,10 +250,10 @@
 .row-arrow {
   flex: none;
   color: var(--text-3);
-  transition: translate 0.15s var(--ease);
+  transition: translate 0.4s var(--spring);
 }
 .row:hover .row-arrow {
-  translate: 2px 0;
+  translate: 4px 0;
   color: var(--text);
 }
 

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
+import { leave, spring } from "../lib/motion";
 import { useNavigate } from "react-router-dom";
 import { Ban, CornerDownLeft, Globe, History, LayoutDashboard, Link2, Mail, ScanSearch as Radar, Search, Settings2, type LucideIcon } from "lucide-react";
 import { api, type ScanListItem, type ScanType } from "../lib/api";
@@ -102,17 +103,17 @@ export default function CommandPalette({ open, onClose }: { open: boolean; onClo
     <AnimatePresence>
       {open && (
         <>
-          <motion.div className="palette-scrim" onClick={onClose} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }} />
+          <motion.div className="palette-scrim" onClick={onClose} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: leave }} transition={{ duration: 0.2 }} />
           <div className="palette-wrap">
             <motion.div
               className="palette"
               role="dialog"
               aria-modal="true"
               aria-label="Command palette"
-              initial={{ opacity: 0, scale: 0.96, y: -10 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.97, y: -6, transition: { duration: 0.14 } }}
-              transition={{ type: "spring", stiffness: 520, damping: 36 }}
+              initial={{ opacity: 0, scale: 0.9, y: 24, filter: "blur(10px)" }}
+              animate={{ opacity: 1, scale: 1, y: 0, filter: "blur(0px)" }}
+              exit={{ opacity: 0, scale: 0.94, y: 16, filter: "blur(6px)", transition: leave }}
+              transition={{ ...spring.pop, filter: { duration: 0.18 }, opacity: { duration: 0.16 } }}
               onKeyDown={onKey}
             >
               <div className="palette-input">
@@ -129,7 +130,7 @@ export default function CommandPalette({ open, onClose }: { open: boolean; onClo
                   spellCheck={false}
                 />
               </div>
-              <div className="palette-list" id="palette-list" role="listbox" ref={listRef}>
+              <motion.div layoutScroll className="palette-list" id="palette-list" role="listbox" ref={listRef}>
                 {items.length === 0 && <p className="faint small" style={{ padding: 16 }}>Nothing matches. Paste a full link or domain to scan it.</p>}
                 {items.map((it, i) => {
                   const header = it.group !== lastGroup ? <div className="palette-group">{it.group}</div> : null;
@@ -148,6 +149,7 @@ export default function CommandPalette({ open, onClose }: { open: boolean; onClo
                         onMouseMove={() => setActive(i)}
                         onClick={it.run}
                       >
+                        {i === active && <motion.span layoutId="palette-highlight" className="pi-highlight" transition={{ type: "spring", visualDuration: 0.14, bounce: 0.1 }} />}
                         <span className="pi-icon">
                           <Icon size={16} aria-hidden="true" />
                         </span>
@@ -160,7 +162,7 @@ export default function CommandPalette({ open, onClose }: { open: boolean; onClo
                     </div>
                   );
                 })}
-              </div>
+              </motion.div>
               <div className="palette-foot" aria-hidden="true">
                 <span>
                   <kbd>↑</kbd>

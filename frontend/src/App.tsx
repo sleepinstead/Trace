@@ -1,11 +1,13 @@
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { flushSync } from "react-dom";
-import { Link, Navigate, NavLink, Outlet, Route, Routes, useLocation } from "react-router-dom";
-import { MotionConfig } from "motion/react";
+import { Link, Navigate, NavLink, Outlet, Route, Routes, useLocation, useNavigationType, type Location } from "react-router-dom";
+import { AnimatePresence, motion, MotionConfig } from "motion/react";
 import { Ban, ChartColumn, ChevronRight, History, Moon, ScanSearch, Search, SlidersHorizontal, Sun } from "lucide-react";
 import CommandPalette from "./components/CommandPalette";
 import { Checklist, Tour } from "./components/Onboarding";
 import { BrandMark, Empty, Kbd, MOD } from "./components/ui";
+import { Swap } from "./components/Motion";
+import { spring } from "./lib/motion";
+import { viewTransition, type NavKind } from "./lib/viewTransition";
 import { ToastProvider } from "./lib/toast";
 import { useTheme } from "./lib/theme";
 import { updateOnboarding, useOnboarding } from "./lib/onboarding";
@@ -115,7 +117,7 @@ function Shell() {
             {apiUp === null ? "Connecting" : apiUp ? "Online" : "Scanner offline"}
           </span>
           <button className="icon-btn" onClick={toggle} aria-label={resolved === "dark" ? "Switch to light theme" : "Switch to dark theme"} data-tip={resolved === "dark" ? "Light theme" : "Dark theme"}>
-            {resolved === "dark" ? <Sun size={16} /> : <Moon size={16} />}
+            <Swap id={resolved} spin={-90}>{resolved === "dark" ? <Sun size={16} /> : <Moon size={16} />}</Swap>
           </button>
         </div>
       </header>
@@ -127,12 +129,12 @@ function Shell() {
       </main>
 
       <nav ref={dockRef} className="dock" aria-label="Main">
-        {pill && <span className="dock-pill" style={pill} aria-hidden="true" />}
+        {pill && <motion.span className="dock-pill" initial={false} animate={{ x: pill.left, width: pill.width }} transition={spring.select} aria-hidden="true" />}
         {NAV.map(({ to, label, icon: Icon }) => {
           const active = current?.to === to;
           return (
             <NavLink key={to} to={to} aria-label={label} aria-current={active ? "page" : undefined} className={active ? "is-active" : undefined}>
-                            <Icon size={16} aria-hidden="true" />
+              <Icon size={16} aria-hidden="true" />
               <span className="dock-label">{label}</span>
             </NavLink>
           );
@@ -144,8 +146,10 @@ function Shell() {
         </button>
       </nav>
 
-      {ob.onboarded && !ob.tourDone && pathname === "/scan" && <Tour />}
-      {ob.onboarded && ob.tourDone && !ob.checklistHidden && <Checklist onOpenPalette={openPalette} />}
+      <AnimatePresence>
+        {ob.onboarded && !ob.tourDone && pathname === "/scan" && <Tour key="tour" />}
+        {ob.onboarded && ob.tourDone && !ob.checklistHidden && <Checklist key="checklist" onOpenPalette={openPalette} />}
+      </AnimatePresence>
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
     </>
   );
@@ -155,18 +159,37 @@ function Home() {
   return useOnboarding().onboarded ? <Navigate to="/scan" replace /> : <LandingPage />;
 }
 
+const historyIndex = () => (window.history.state as { idx?: number } | null)?.idx ?? 0;
+
+/** Pages sit left to right in dock order, with a result opening to the right of whatever led to it. */
+function place(pathname: string) {
+  if (pathname === "/" || pathname === "/welcome") return -2;
+  if (pathname === "/onboarding") return -1;
+  if (pathname.startsWith("/scans/")) return 1.5;
+  const i = NAV.findIndex((n) => pathname.startsWith(n.to));
+  return i < 0 ? NAV.length : i;
+}
+
+function navKind(from: Location, to: Location, popped: boolean, steps: number): NavKind {
+  if (to.pathname.startsWith("/scans/")) {
+    if (popped) return steps < 0 ? "back" : "forward";
+    return from.pathname === "/scan" && (to.state as { fresh?: boolean } | null)?.fresh ? "verdict" : "forward";
+  }
+  return place(to.pathname) < place(from.pathname) ? "back" : "forward";
+}
+
 /** Runs every route change, however it was triggered, through one browser view transition. */
 function useTransitionedLocation() {
   const location = useLocation();
+  const popped = useNavigationType() === "POP";
   const [shown, setShown] = useState(location);
+  const index = useRef(historyIndex());
 
   useEffect(() => {
+    const steps = historyIndex() - index.current;
+    index.current = historyIndex();
     if (location.pathname === shown.pathname) return;
-    if (!document.startViewTransition || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      setShown(location);
-      return;
-    }
-    document.startViewTransition(() => flushSync(() => setShown(location))).ready.catch(() => {}); // rejects when a newer navigation skips this one
+    viewTransition(navKind(shown, location, popped, steps), () => setShown(location));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location]);
 

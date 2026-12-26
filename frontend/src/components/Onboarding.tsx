@@ -1,9 +1,11 @@
 import { useEffect, useLayoutEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { AnimatePresence, motion } from "motion/react";
+import { leave, spring } from "../lib/motion";
 import { Check, ChevronDown, X } from "lucide-react";
 import { api } from "../lib/api";
 import { updateOnboarding, useOnboarding } from "../lib/onboarding";
+import { Swap } from "./Motion";
 import { Kbd, MOD } from "./ui";
 
 const STEPS = [
@@ -59,6 +61,7 @@ export function Tour() {
   const cx = box.left + box.width / 2;
   const left = Math.min(Math.max(margin, cx - width / 2), window.innerWidth - width - margin);
   const below = box.top < window.innerHeight / 2;
+  const arrow = Math.min(Math.max(20, cx - left), width - 20);
   const last = step === STEPS.length - 1;
 
   return (
@@ -68,12 +71,13 @@ export function Tour() {
       role="dialog"
       aria-label={s.title}
       data-below={below}
-      style={{ left, width, ...(below ? { top: Math.min(box.bottom + 12, window.innerHeight - 280) } : { bottom: window.innerHeight - box.top + 12 }) }}
-      initial={{ opacity: 0, y: below ? -6 : 6 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+      style={{ left, width, originX: `${arrow}px`, originY: below ? 0 : 1, ...(below ? { top: Math.min(box.bottom + 12, window.innerHeight - 280) } : { bottom: window.innerHeight - box.top + 12 }) }}
+      initial={{ opacity: 0, scale: 0.82 }}
+      animate={{ opacity: 1, scale: 1 }}
+      exit={{ opacity: 0, scale: 0.9, transition: leave }}
+      transition={spring.pop}
     >
-      <span className="tour-arrow" style={{ left: Math.min(Math.max(20, cx - left), width - 20) }} aria-hidden="true" />
+      <span className="tour-arrow" style={{ left: arrow }} aria-hidden="true" />
       <Art kind={s.art} />
       <h2>{s.title}</h2>
       <p>{s.body}</p>
@@ -119,7 +123,7 @@ export function Checklist({ onOpenPalette }: { onOpenPalette: () => void }) {
   const done = items.filter((i) => i.done).length;
 
   return (
-    <aside className="checklist" aria-label="Getting started">
+    <motion.aside className="checklist" aria-label="Getting started" initial={{ opacity: 0, y: 24, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 16, scale: 0.96, transition: leave }} transition={spring.move}>
       <div className="cl-head">
         <button type="button" className="cl-toggle" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
           <span>
@@ -128,7 +132,7 @@ export function Checklist({ onOpenPalette }: { onOpenPalette: () => void }) {
               {done} of {items.length} complete
             </small>
           </span>
-          <motion.span animate={{ rotate: open ? 0 : 180 }} transition={{ duration: 0.2 }} style={{ display: "grid" }}>
+          <motion.span animate={{ rotate: open ? 0 : 180 }} transition={spring.select} style={{ display: "grid" }}>
             <ChevronDown size={16} aria-hidden="true" />
           </motion.span>
         </button>
@@ -138,12 +142,16 @@ export function Checklist({ onOpenPalette }: { onOpenPalette: () => void }) {
       </div>
       <AnimatePresence initial={false}>
         {open && (
-          <motion.ul initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}>
+          <motion.ul initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ ...spring.move, bounce: 0, opacity: { duration: 0.18 } }}>
             {items.map((it) => (
               <li key={it.label}>
                 <button type="button" data-done={it.done} onClick={it.go}>
                   <span className="cl-check" aria-hidden="true">
-                    {it.done ? <Check size={11} strokeWidth={3} /> : null}
+                    {it.done ? (
+                      <Swap id="done">
+                        <Check size={11} strokeWidth={3} />
+                      </Swap>
+                    ) : null}
                   </span>
                   <span className="cl-label">{it.label}</span>
                   <span className="visually-hidden">{it.done ? "done" : "not done"}</span>
@@ -154,8 +162,8 @@ export function Checklist({ onOpenPalette }: { onOpenPalette: () => void }) {
         )}
       </AnimatePresence>
       <div className="cl-progress" aria-hidden="true">
-        <motion.span animate={{ width: `${(done / items.length) * 100}%` }} transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }} />
+        <motion.span animate={{ width: `${(done / items.length) * 100}%` }} transition={spring.data} />
       </div>
-    </aside>
+    </motion.aside>
   );
 }

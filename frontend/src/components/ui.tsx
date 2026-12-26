@@ -1,5 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
+import { leave, spring } from "../lib/motion";
+import { Swap } from "./Motion";
 import { Check, CircleAlert, Copy, Info, OctagonAlert, ShieldAlert, ShieldCheck, ShieldQuestion, TriangleAlert, type LucideProps } from "lucide-react";
 import type { Finding, Verdict } from "../lib/api";
 import { VERDICT_LABEL, VERDICT_TONE, toneOf } from "../lib/format";
@@ -41,7 +43,7 @@ export function Segmented<T extends string>({ value, onChange, options, label, s
         const Icon = o.icon;
         return (
           <button key={o.value} type="button" role="radio" aria-checked={active} tabIndex={active ? 0 : -1} onClick={() => onChange(o.value)}>
-            {active && <motion.span layoutId={`seg-${id}`} className="seg-pill" transition={{ type: "spring", stiffness: 500, damping: 40 }} />}
+            {active && <motion.span layoutId={`seg-${id}`} className="seg-pill" transition={spring.select} />}
             {Icon ? <Icon size={size} aria-hidden="true" /> : null}
             {o.label}
             {o.count !== undefined ? <span className="count">{o.count}</span> : null}
@@ -61,7 +63,7 @@ export function Switch({ checked, onChange, label, description }: { checked: boo
       </span>
       <input type="checkbox" role="switch" checked={checked} onChange={(e) => onChange(e.target.checked)} />
       <span className="switch-track" aria-hidden="true">
-        <motion.span className="switch-thumb" animate={{ x: checked ? 16 : 0 }} transition={{ type: "spring", stiffness: 600, damping: 36 }} />
+        <motion.span className="switch-thumb" animate={{ x: checked ? 16 : 0 }} transition={spring.select} />
       </span>
     </label>
   );
@@ -119,7 +121,7 @@ export function Ring({ score, verdict, size = 44, stroke = 3.5 }: { score: numbe
     <span className="ring" data-tone={VERDICT_TONE[verdict]} style={{ width: size, height: size }} role="img" aria-label={`${score} of 100`}>
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
         <circle className="track" cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={stroke} />
-        <motion.circle className="val" cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={stroke} initial={{ pathLength: 0 }} animate={{ pathLength: Math.max(score, 1) / 100 }} transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }} />
+        <motion.circle className="val" cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={stroke} initial={{ pathLength: 0 }} whileInView={{ pathLength: Math.max(score, 1) / 100 }} viewport={{ once: true }} transition={spring.data} />
       </svg>
       <b style={{ fontSize: size * 0.3 }}>{score}</b>
     </span>
@@ -209,7 +211,7 @@ export function CopyButton({ text, label = "Copy", className = "btn btn-outline 
         }
       }}
     >
-      {done ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
+      <Swap id={done ? "done" : "copy"}>{done ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}</Swap>
       {done ? "Copied" : label}
     </button>
   );
@@ -226,7 +228,7 @@ export interface MenuItem {
 /** Trigger plus a popover menu. Fixed-positioned so tables can't clip it. */
 export function Dropdown({ trigger, label, items, className = "btn btn-outline btn-sm", tip }: { trigger: ReactNode; label: string; items: MenuItem[]; className?: string; tip?: string }) {
   const [open, setOpen] = useState(false);
-  const [pos, setPos] = useState({ top: 0, right: 0 });
+  const [pos, setPos] = useState({ top: 0, right: 0, above: false });
   const btn = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
 
@@ -234,7 +236,8 @@ export function Dropdown({ trigger, label, items, className = "btn btn-outline b
     if (!open) return;
     const r = btn.current!.getBoundingClientRect();
     const height = 44 * items.length + 12;
-    setPos({ top: r.bottom + height + 8 > window.innerHeight ? Math.max(8, r.top - height - 6) : r.bottom + 6, right: window.innerWidth - r.right });
+    const above = r.bottom + height + 8 > window.innerHeight;
+    setPos({ top: above ? Math.max(8, r.top - height - 6) : r.bottom + 6, right: window.innerWidth - r.right, above });
     menu.current?.querySelector("button")?.focus();
     const close = (e: Event) => {
       if (e.type === "scroll" || !menu.current?.contains(e.target as Node)) setOpen(false);
@@ -283,13 +286,13 @@ export function Dropdown({ trigger, label, items, className = "btn btn-outline b
             className="menu"
             role="menu"
             aria-label={label}
-            style={{ top: pos.top, right: pos.right }}
+            style={{ top: pos.top, right: pos.right, originX: 1, originY: pos.above ? 1 : 0 }}
             onKeyDown={onKey}
             onClick={(e) => e.stopPropagation()}
-            initial={{ opacity: 0, scale: 0.97, y: -4 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.98, transition: { duration: 0.1 } }}
-            transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
+            initial={{ opacity: 0, scale: 0.8 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.9, transition: leave }}
+            transition={spring.pop}
           >
             {items.map((it) => (
               <button

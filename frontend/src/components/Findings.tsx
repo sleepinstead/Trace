@@ -1,7 +1,9 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
+import { leave, spring } from "../lib/motion";
 import type { Finding } from "../lib/api";
 import { SEVERITY_LABEL, toneOf } from "../lib/format";
+import { Grow } from "./Motion";
 import { SeverityIcon } from "./ui";
 
 const CATEGORY: { id: string; label: string; match: (f: Finding) => boolean }[] = [
@@ -15,7 +17,12 @@ const CATEGORY: { id: string; label: string; match: (f: Finding) => boolean }[] 
   { id: "intel", label: "Threat feeds", match: (f) => f.category === "intel" },
 ];
 
-export default function Findings({ findings }: { findings: Finding[] }) {
+export default function Findings({ findings, fresh = false }: { findings: Finding[]; fresh?: boolean }) {
+  // A new verdict deals its findings in one by one. Filtering afterwards never waits.
+  const dealing = useRef(fresh);
+  useEffect(() => {
+    dealing.current = false;
+  }, []);
   const [cat, setCat] = useState("all");
   const cats = useMemo(() => CATEGORY.map((c) => ({ ...c, n: findings.filter(c.match).length })).filter((c) => c.n > 0), [findings]);
   const visible = cat === "all" ? findings : findings.filter(CATEGORY.find((c) => c.id === cat)!.match);
@@ -41,21 +48,23 @@ export default function Findings({ findings }: { findings: Finding[] }) {
         </div>
       )}
       {groups.length === 0 && <p className="muted">No phishing indicators were found.</p>}
-      {groups.map((g) => (
+      {groups.map((g, gi) => (
         <section key={g.kind} className="finding-group" aria-label={g.title}>
           <h3 className="fg-title">
             {g.title} <span className="faint">{g.items.length}</span>
           </h3>
           <ul className="finding-list">
-            <AnimatePresence initial={false} mode="popLayout">
-              {g.items.map((f) => (
+            <AnimatePresence initial={fresh} mode="popLayout">
+              {g.items.map((f, i) => (
                 <motion.li
                   key={`${f.id}-${f.title}`}
                   layout
                   className="finding"
                   data-tone={toneOf(f)}
-                  exit={{ opacity: 0, scale: 0.98, transition: { duration: 0.12 } }}
-                  transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                  initial={{ opacity: 0, y: 14 }}
+                  animate={{ opacity: 1, y: 0, transition: { ...spring.move, delay: dealing.current ? 0.5 + Math.min(gi * 2 + i, 8) * 0.06 : 0 } }}
+                  exit={{ opacity: 0, scale: 0.97, transition: leave }}
+                  transition={spring.move}
                 >
                   <SeverityIcon finding={f} />
                   <div className="finding-body">
@@ -71,7 +80,7 @@ export default function Findings({ findings }: { findings: Finding[] }) {
                         </span>
                         {f.weight > 0 && (
                           <span className="impact-bar" aria-hidden="true">
-                            <motion.span initial={{ width: 0 }} animate={{ width: `${(f.weight / maxW) * 100}%` }} transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }} />
+                            <Grow from="right" width={`${(f.weight / maxW) * 100}%`} delay={Math.min(i, 8) * 0.05} />
                           </span>
                         )}
                       </>

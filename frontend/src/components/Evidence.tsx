@@ -1,10 +1,12 @@
 import { useId, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { AnimatePresence, motion } from "motion/react";
+import { leave, spring } from "../lib/motion";
 import { ArrowDown, CircleCheck, CircleDashed, CircleX, ExternalLink, FileWarning, KeyRound, Paperclip, ScanSearch } from "lucide-react";
 import type { DnsInfo, IntelSummary, MlResult, PageInfo, RedirectHop, Registration, TlsInfo, Verdict } from "../lib/api";
 import { formatAge, formatDate, pct, VERDICT_TONE } from "../lib/format";
 import { Breakable } from "./Highlight";
+import { Grow } from "./Motion";
 import { Ring } from "./ui";
 
 /* ---------------------------------------------------------------- tabs */
@@ -16,14 +18,28 @@ export interface TabDef {
   content: ReactNode;
 }
 
+/** Panels travel the same way the tab highlight does. */
+const PANEL = {
+  enter: (dir: number) => ({ opacity: 0, x: dir * 18 }),
+  shown: { opacity: 1, x: 0 },
+  gone: (dir: number) => ({ opacity: 0, x: dir * -18, transition: leave }),
+};
+
 export function Tabs({ tabs, label }: { tabs: TabDef[]; label: string }) {
   const [active, setActive] = useState(tabs[0]?.id);
+  const [dir, setDir] = useState(1);
   const uid = useId();
   const current = tabs.find((t) => t.id === active) ?? tabs[0];
-  const move = (dir: number) => {
+  const select = (id: string) => {
+    if (id === current.id) return;
+    const at = (x: string) => tabs.findIndex((t) => t.id === x);
+    setDir(at(id) > at(current.id) ? 1 : -1);
+    setActive(id);
+  };
+  const move = (by: number) => {
     const i = tabs.findIndex((t) => t.id === current.id);
-    const next = tabs[(i + dir + tabs.length) % tabs.length];
-    setActive(next.id);
+    const next = tabs[(i + by + tabs.length) % tabs.length];
+    select(next.id);
     document.getElementById(`${uid}-tab-${next.id}`)?.focus();
   };
   return (
@@ -47,17 +63,17 @@ export function Tabs({ tabs, label }: { tabs: TabDef[]; label: string }) {
             aria-controls={`${uid}-panel`}
             tabIndex={t.id === current.id ? 0 : -1}
             className="tab"
-            onClick={() => setActive(t.id)}
+            onClick={() => select(t.id)}
           >
             {t.label}
             {t.badge}
-            {t.id === current.id && <motion.span layoutId={`${uid}-ink`} className="tab-ink" transition={{ type: "spring", stiffness: 500, damping: 40 }} />}
+            {t.id === current.id && <motion.span layoutId={`${uid}-ink`} className="tab-ink" transition={spring.select} />}
           </button>
         ))}
       </div>
       <div id={`${uid}-panel`} role="tabpanel" aria-labelledby={`${uid}-tab-${current.id}`} className="tab-panel">
-        <AnimatePresence mode="wait" initial={false}>
-          <motion.div key={current.id} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.2 }}>
+        <AnimatePresence mode="popLayout" initial={false} custom={dir}>
+          <motion.div key={current.id} custom={dir} variants={PANEL} initial="enter" animate="shown" exit="gone" transition={{ ...spring.move, opacity: { duration: 0.2 } }}>
             {current.content}
           </motion.div>
         </AnimatePresence>
@@ -118,19 +134,19 @@ export function ModelPanel({ ml, title = "URL model", note }: { ml: MlResult; ti
         <>
           <p className="ev-sub">What swayed the model</p>
           <ul className="contrib">
-            {ml.explanations.map((e) => (
+            {ml.explanations.map((e, i) => (
               <li key={e.feature}>
                 <span className="contrib-label">
                   {e.label} <span className="faint">{Number.isInteger(e.value) ? e.value : e.value.toFixed(2)}</span>
                 </span>
                 <span className="contrib-track" aria-label={`pushes toward ${e.direction}`}>
-                  <motion.span
+                  <Grow
                     className="contrib-bar"
-                    data-tone={e.direction === "phishing" ? "danger" : "trust"}
+                    tone={e.direction === "phishing" ? "danger" : "trust"}
                     style={e.direction === "phishing" ? { left: "50%" } : { right: "50%" }}
-                    initial={{ width: 0 }}
-                    animate={{ width: `${(Math.abs(e.contribution) / max) * 50}%` }}
-                    transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+                    from={e.direction === "phishing" ? "left" : "right"}
+                    width={`${(Math.abs(e.contribution) / max) * 50}%`}
+                    delay={i * 0.04}
                   />
                 </span>
               </li>
@@ -239,8 +255,8 @@ export function RegistrationPanel({ reg, domain }: { reg?: Registration | null; 
       {nowPct !== null && (
         <div className="timeline" aria-label={`Registered ${formatDate(reg.created)}, expires ${formatDate(reg.expires)}`}>
           <div className="tl-track">
-            <motion.span className="tl-fill" data-tone={ageTone} initial={{ width: 0 }} animate={{ width: `${nowPct}%` }} transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }} />
-            <motion.span className="tl-now" initial={{ left: 0, opacity: 0 }} animate={{ left: `${nowPct}%`, opacity: 1 }} transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }} />
+            <Grow className="tl-fill" tone={ageTone} width={`${nowPct}%`} />
+            <motion.span className="tl-now" style={{ left: `${nowPct}%` }} initial={{ scaleY: 0.2, opacity: 0 }} whileInView={{ scaleY: 1, opacity: 1 }} viewport={{ once: true }} transition={{ ...spring.pop, delay: 0.4 }} />
           </div>
           <div className="tl-labels">
             <span>Registered {formatDate(reg.created)}</span>
@@ -312,7 +328,7 @@ export function TlsPanel({ tls }: { tls?: TlsInfo | null }) {
       </div>
       <div className="timeline">
         <div className="tl-track">
-          <motion.span className="tl-fill" data-tone={tls.verified ? "trust" : "danger"} initial={{ width: 0 }} animate={{ width: `${used}%` }} transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }} />
+          <Grow className="tl-fill" tone={tls.verified ? "trust" : "danger"} width={`${used}%`} />
         </div>
         <div className="tl-labels">
           <span>Issued {formatDate(tls.not_before)}</span>

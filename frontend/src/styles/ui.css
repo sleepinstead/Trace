@@ -51,10 +51,12 @@
   white-space: nowrap;
   cursor: pointer;
   text-decoration: none;
-  transition: background 0.15s, border-color 0.15s, color 0.15s, opacity 0.15s, scale 0.1s;
+  transition: background 0.15s, border-color 0.15s, color 0.15s, opacity 0.15s, scale 0.4s var(--spring);
 }
-.btn:active {
-  scale: 0.98;
+/* Down is instant, release springs back. */
+.btn:active:not(:disabled) {
+  scale: 0.96;
+  transition-duration: 0.15s, 0.15s, 0.15s, 0.15s, 0.08s;
 }
 .btn:disabled {
   opacity: 0.45;
@@ -128,7 +130,11 @@
   background: transparent;
   color: var(--text-2);
   cursor: pointer;
-  transition: background 0.15s, color 0.15s;
+  transition: background 0.15s, color 0.15s, scale 0.4s var(--spring);
+}
+.icon-btn:active {
+  scale: 0.88;
+  transition-duration: 0.08s;
 }
 .icon-btn-sm {
   width: 28px;
@@ -165,7 +171,7 @@
   z-index: 60;
   top: calc(100% + 6px);
   left: 50%;
-  translate: -50% -2px;
+  translate: -50% -5px;
   padding: 4px 8px;
   border-radius: var(--r-xs);
   background: var(--text);
@@ -175,7 +181,7 @@
   white-space: nowrap;
   pointer-events: none;
   opacity: 0;
-  transition: opacity 0.12s, translate 0.12s;
+  transition: opacity 0.12s, translate 0.35s var(--spring);
 }
 [data-tip]:hover::after,
 [data-tip]:focus-visible::after {
@@ -190,7 +196,7 @@
 .setting-row [data-tip]::after {
   left: auto;
   right: 0;
-  translate: 0 -2px;
+  translate: 0 -5px;
 }
 .topbar-right [data-tip]:hover::after,
 .checklist [data-tip]:hover::after,
@@ -274,8 +280,16 @@
   left: 2px;
   width: 16px;
   height: 16px;
-  border-radius: 50%;
+  border-radius: 8px;
   background: #fff;
+  transition: width 0.3s var(--spring), margin 0.3s var(--spring);
+}
+/* The thumb stretches toward where it is about to go. */
+.switch:active .switch-thumb {
+  width: 20px;
+}
+.switch:active input:checked + .switch-track .switch-thumb {
+  margin-left: -4px;
 }
 .switch input:checked + .switch-track {
   background: var(--text);
@@ -404,7 +418,11 @@
   font-weight: 500;
   cursor: pointer;
   white-space: nowrap;
-  transition: background 0.15s, color 0.15s, border-color 0.15s;
+  transition: background 0.15s, color 0.15s, border-color 0.15s, scale 0.4s var(--spring);
+}
+.chip:active {
+  scale: 0.94;
+  transition-duration: 0.08s;
 }
 .chip:hover {
   color: var(--text);
@@ -599,17 +617,21 @@ kbd {
   color: var(--text);
   box-shadow: var(--shadow-pop);
   opacity: 0;
-  scale: 0.97;
-  transition: opacity 0.16s, scale 0.16s var(--ease), overlay 0.16s allow-discrete, display 0.16s allow-discrete;
+  scale: 0.95;
+  translate: 0 10px;
+  transition: opacity 0.16s, scale 0.16s ease-in, translate 0.16s ease-in, overlay 0.16s allow-discrete, display 0.16s allow-discrete;
 }
 .modal[open] {
   opacity: 1;
   scale: 1;
+  translate: 0 0;
+  transition: opacity 0.16s, scale 0.5s var(--spring), translate 0.5s var(--spring), overlay 0.16s allow-discrete, display 0.16s allow-discrete;
 }
 @starting-style {
   .modal[open] {
     opacity: 0;
-    scale: 0.97;
+    scale: 0.9;
+    translate: 0 20px;
   }
 }
 .modal::backdrop {
@@ -763,6 +785,8 @@ kbd {
   padding: 10px 10px 4px;
 }
 .palette-item {
+  position: relative;
+  z-index: 0;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -774,7 +798,11 @@ kbd {
   text-align: left;
   cursor: pointer;
 }
-.palette-item[data-active="true"] {
+.pi-highlight {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: var(--r-md);
   background: var(--surface-3);
 }
 .palette-item .pi-icon {
